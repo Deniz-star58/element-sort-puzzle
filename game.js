@@ -1026,3 +1026,58 @@ document.addEventListener("click", function (ev) {
   playTone(520, 0.055, "sine", 0.05, 0);
   vibratePattern(10);
 });
+
+const bgmNotes = [
+  [523, 196, 0.3], [698, 175, 0.3], [698, 0, 0.16], [784, 0, 0.16], [698, 0, 0.16], [659, 0, 0.16],
+  [587, 147, 0.3], [587, 0, 0.3], [587, 0, 0.3],
+  [784, 196, 0.3], [784, 0, 0.16], [880, 0, 0.16], [784, 0, 0.16], [698, 0, 0.16],
+  [659, 165, 0.3], [523, 0, 0.3], [523, 0, 0.3],
+  [880, 220, 0.3], [880, 0, 0.16], [932, 0, 0.16], [880, 0, 0.16], [784, 0, 0.16],
+  [698, 175, 0.3], [587, 0, 0.3], [523, 0, 0.16], [523, 0, 0.16],
+  [587, 196, 0.3], [784, 0, 0.3], [659, 0, 0.3],
+  [698, 175, 0.62], [0, 0, 0.35]
+];
+let bgmStep = 0;
+let bgmTimer = null;
+
+function scheduleBgm() {
+  if (!soundEnabled || document.hidden) {
+    bgmTimer = null;
+    return;
+  }
+  const step = bgmNotes[bgmStep];
+  bgmStep = (bgmStep + 1) % bgmNotes.length;
+  if (step[0] > 0) {
+    playTone(step[0], step[2] * 0.94, "triangle", 0.018, 0);
+  }
+  if (step[1] > 0) {
+    playTone(step[1], step[2] * 1.9, "sine", 0.014, 0);
+  }
+  bgmTimer = setTimeout(scheduleBgm, Math.round(step[2] * 1000) + 55);
+}
+
+function startBgmIfReady() {
+  if (soundEnabled && !document.hidden && !bgmTimer) {
+    scheduleBgm();
+  }
+}
+
+document.addEventListener("pointerdown", startBgmIfReady, { passive: true });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && bgmTimer) {
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+  } else {
+    startBgmIfReady();
+  }
+});
+const bgmBaseToggleSound = toggleSound;
+toggleSound = function () {
+  bgmBaseToggleSound();
+  if (!soundEnabled && bgmTimer) {
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+  } else {
+    startBgmIfReady();
+  }
+};
