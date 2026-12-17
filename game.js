@@ -1019,3 +1019,10 @@ render = function () {
     boardEl.children[freshSealedIdx].classList.add("seal-now");
   }
 };
+
+document.addEventListener("click", function (ev) {
+  const btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+  if (!btn || btn.id === "soundBtn") return;
+  playTone(520, 0.055, "sine", 0.05, 0);
+  vibratePattern(10);
+});
