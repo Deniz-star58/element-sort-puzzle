@@ -1027,57 +1027,213 @@ document.addEventListener("click", function (ev) {
   vibratePattern(10);
 });
 
-const bgmNotes = [
-  [523, 196, 0.3], [698, 175, 0.3], [698, 0, 0.16], [784, 0, 0.16], [698, 0, 0.16], [659, 0, 0.16],
-  [587, 147, 0.3], [587, 0, 0.3], [587, 0, 0.3],
-  [784, 196, 0.3], [784, 0, 0.16], [880, 0, 0.16], [784, 0, 0.16], [698, 0, 0.16],
-  [659, 165, 0.3], [523, 0, 0.3], [523, 0, 0.3],
-  [880, 220, 0.3], [880, 0, 0.16], [932, 0, 0.16], [880, 0, 0.16], [784, 0, 0.16],
-  [698, 175, 0.3], [587, 0, 0.3], [523, 0, 0.16], [523, 0, 0.16],
-  [587, 196, 0.3], [784, 0, 0.3], [659, 0, 0.3],
-  [698, 175, 0.62], [0, 0, 0.35]
+const bgmTracks = [
+  {
+    name: "Deck the Halls",
+    notes: [
+      [784, 0.36], [698, 0.14], [659, 0.24], [587, 0.24],
+      [523, 0.24], [587, 0.24], [659, 0.24], [523, 0.24],
+      [587, 0.14], [659, 0.14], [698, 0.14], [587, 0.14],
+      [659, 0.36], [587, 0.14], [523, 0.24], [494, 0.24], [523, 0.44],
+      [0, 0.18],
+      [784, 0.36], [698, 0.14], [659, 0.24], [587, 0.24],
+      [523, 0.24], [587, 0.24], [659, 0.24], [523, 0.24],
+      [587, 0.14], [659, 0.14], [698, 0.14], [587, 0.14],
+      [659, 0.36], [587, 0.14], [523, 0.24], [494, 0.24], [523, 0.48],
+      [0, 0.42]
+    ]
+  },
+  {
+    name: "Merry Christmas",
+    notes: [
+      [523, 0.32], [698, 0.32], [698, 0.16], [784, 0.16], [698, 0.16], [659, 0.16],
+      [587, 0.32], [587, 0.32], [587, 0.32],
+      [784, 0.32], [784, 0.16], [880, 0.16], [784, 0.16], [698, 0.16],
+      [659, 0.32], [523, 0.32], [523, 0.32],
+      [880, 0.32], [880, 0.16], [932, 0.16], [880, 0.16], [784, 0.16],
+      [698, 0.32], [587, 0.32], [523, 0.16], [523, 0.16],
+      [587, 0.32], [784, 0.32], [659, 0.32],
+      [698, 0.62], [0, 0.42]
+    ]
+  },
+  {
+    name: "Silent Night",
+    notes: [
+      [392, 0.46], [440, 0.16], [392, 0.3], [330, 0.72],
+      [392, 0.46], [440, 0.16], [392, 0.3], [330, 0.72],
+      [587, 0.56], [587, 0.28], [494, 0.72],
+      [523, 0.56], [523, 0.28], [392, 0.72],
+      [440, 0.56], [440, 0.28], [523, 0.46], [494, 0.16], [440, 0.3],
+      [392, 0.46], [440, 0.16], [392, 0.3], [330, 0.72],
+      [0, 0.45]
+    ]
+  },
+  {
+    name: "O Christmas Tree",
+    notes: [
+      [392, 0.26], [523, 0.38], [523, 0.16], [523, 0.42],
+      [587, 0.26], [659, 0.38], [659, 0.16], [659, 0.42],
+      [659, 0.24], [587, 0.24], [659, 0.24], [698, 0.42],
+      [494, 0.42], [587, 0.42], [523, 0.62],
+      [0, 0.42]
+    ]
+  }
+    ,
+  {
+    name: "Korsan Ruhu",
+    notes: [
+      [294, 0.13], [330, 0.13], [349, 0.22], [349, 0.13],
+      [349, 0.13], [392, 0.13], [440, 0.22], [440, 0.13],
+      [440, 0.13], [466, 0.13], [440, 0.2], [392, 0.13],
+      [349, 0.13], [330, 0.13], [294, 0.28], [262, 0.14],
+      [294, 0.13], [349, 0.13], [440, 0.22], [523, 0.13],
+      [466, 0.13], [440, 0.13], [392, 0.22], [349, 0.13],
+      [330, 0.13], [349, 0.13], [330, 0.2], [262, 0.13],
+      [294, 0.34], [0, 0.22]
+    ]
+  }
+    ,
+  {
+    name: "Kış Fırtınası",
+    wave: "triangle",
+    notes: [
+      [330, 0.12], [330, 0.12], [494, 0.2], [440, 0.12],
+      [392, 0.12], [370, 0.12], [330, 0.2], [294, 0.12],
+      [330, 0.12], [392, 0.12], [494, 0.2], [587, 0.12],
+      [523, 0.12], [494, 0.12], [440, 0.26], [0, 0.1]
+    ]
+  },
+  {
+    name: "Buz Koşusu",
+    wave: "triangle",
+    notes: [
+      [392, 0.11], [466, 0.11], [523, 0.11], [587, 0.19],
+      [523, 0.11], [466, 0.11], [392, 0.19], [349, 0.11],
+      [392, 0.11], [466, 0.11], [587, 0.11], [698, 0.19],
+      [622, 0.11], [587, 0.11], [523, 0.24], [0, 0.1]
+    ]
+  },
+  {
+    name: "Altın Ritim",
+    wave: "triangle",
+    notes: [
+      [440, 0.12], [523, 0.12], [659, 0.2], [587, 0.12],
+      [523, 0.12], [440, 0.12], [392, 0.2], [440, 0.12],
+      [523, 0.12], [587, 0.12], [659, 0.2], [784, 0.12],
+      [659, 0.12], [587, 0.12], [523, 0.24], [0, 0.1]
+    ]
+  }
+
+
 ];
+const BGM_KEY = "element_sort_puzzle_bgm_v1";
+const BGM_TRACK_KEY = "element_sort_puzzle_track_v1";
+let bgmEnabled = true;
+let bgmTrackIdx = 0;
+try {
+  bgmEnabled = localStorage.getItem(BGM_KEY) !== "0";
+  const savedIdx = Number(localStorage.getItem(BGM_TRACK_KEY));
+  if (savedIdx >= 0 && savedIdx < bgmTracks.length) bgmTrackIdx = savedIdx;
+} catch (err) {
+  bgmEnabled = true;
+  bgmTrackIdx = 0;
+}
 let bgmStep = 0;
 let bgmTimer = null;
 
-function scheduleBgm() {
-  if (!soundEnabled || document.hidden) {
-    bgmTimer = null;
-    return;
-  }
-  const step = bgmNotes[bgmStep];
-  bgmStep = (bgmStep + 1) % bgmNotes.length;
-  if (step[0] > 0) {
-    playTone(step[0], step[2] * 0.94, "triangle", 0.018, 0);
-  }
-  if (step[1] > 0) {
-    playTone(step[1], step[2] * 1.9, "sine", 0.014, 0);
-  }
-  bgmTimer = setTimeout(scheduleBgm, Math.round(step[2] * 1000) + 55);
+const musicBtn = document.createElement("button");
+musicBtn.id = "musicBtn";
+musicBtn.className = "pill-btn";
+musicBtn.style.cssText = "position:fixed;top:12px;right:12px;z-index:20;";
+document.body.appendChild(musicBtn);
+
+const trackBtn = document.createElement("button");
+trackBtn.id = "trackBtn";
+trackBtn.className = "pill-btn";
+trackBtn.style.cssText = "position:fixed;top:44px;right:12px;z-index:20;";
+document.body.appendChild(trackBtn);
+
+function updateMusicBtn() {
+  musicBtn.textContent = bgmEnabled ? "Müzik: Açık" : "Müzik: Kapalı";
+  musicBtn.classList.toggle("active", bgmEnabled && soundEnabled);
+  trackBtn.textContent = "Değiştir: " + bgmTracks[bgmTrackIdx].name;
+  trackBtn.classList.toggle("active", bgmEnabled && soundEnabled);
 }
 
+function stopBgm() {
+  if (bgmTimer) {
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+function scheduleBgm() {
+  stopBgm();
+  if (!bgmEnabled || !soundEnabled || document.hidden) return;
+  const track = bgmTracks[bgmTrackIdx];
+  const isPirate = track.name === "Korsan Ruhu";
+  const note = track.notes[bgmStep];
+  const accent = isPirate && bgmStep % 4 === 0;
+  bgmStep = (bgmStep + 1) % track.notes.length;
+  if (note[0] > 0) {
+    const freq = isPirate ? note[0] * 1.5 : note[0];
+    const dur = isPirate ? note[1] * 0.68 : note[1] * 0.85;
+    const wave = isPirate ? "triangle" : "sine";
+    const vol = isPirate ? (accent ? 0.088 : 0.062) : 0.048;
+    playTone(freq, dur, wave, vol, 0);
+  }
+  bgmTimer = setTimeout(scheduleBgm, Math.round(note[1] * 1000) + (isPirate ? 18 : 40));
+}
+
+
 function startBgmIfReady() {
-  if (soundEnabled && !document.hidden && !bgmTimer) {
+  if (bgmEnabled && soundEnabled && !document.hidden && !bgmTimer) {
     scheduleBgm();
   }
 }
 
-document.addEventListener("pointerdown", startBgmIfReady, { passive: true });
-document.addEventListener("visibilitychange", function () {
-  if (document.hidden && bgmTimer) {
-    clearTimeout(bgmTimer);
-    bgmTimer = null;
+musicBtn.addEventListener("click", function () {
+  bgmEnabled = !bgmEnabled;
+  try {
+    localStorage.setItem(BGM_KEY, bgmEnabled ? "1" : "0");
+  } catch (err) {}
+  updateMusicBtn();
+  if (!bgmEnabled) {
+    stopBgm();
   } else {
     startBgmIfReady();
   }
 });
+
+trackBtn.addEventListener("click", function () {
+  bgmTrackIdx = (bgmTrackIdx + 1) % bgmTracks.length;
+  bgmStep = 0;
+  try {
+    localStorage.setItem(BGM_TRACK_KEY, String(bgmTrackIdx));
+  } catch (err) {}
+  updateMusicBtn();
+  if (bgmEnabled && soundEnabled && !document.hidden) {
+    scheduleBgm();
+  }
+});
+
+document.addEventListener("pointerdown", startBgmIfReady, { passive: true });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) {
+    stopBgm();
+  } else {
+    startBgmIfReady();
+  }
+});
+
 const bgmBaseToggleSound = toggleSound;
 toggleSound = function () {
   bgmBaseToggleSound();
-  if (!soundEnabled && bgmTimer) {
-    clearTimeout(bgmTimer);
-    bgmTimer = null;
+  updateMusicBtn();
+  if (!soundEnabled) {
+    stopBgm();
   } else {
     startBgmIfReady();
   }
 };
+
