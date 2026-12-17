@@ -1123,6 +1123,7 @@ const bgmTracks = [
       [659, 0.12], [587, 0.12], [523, 0.24], [0, 0.1]
     ]
   }
+  
 
 
 ];
@@ -1237,3 +1238,302 @@ toggleSound = function () {
   }
 };
 
+const RUN_KEY = "element_sort_puzzle_run_v1";
+
+function saveRunProgress() {
+  if (levelNumber <= 1 && passedLevels <= 0) return;
+  try {
+    localStorage.setItem(RUN_KEY, JSON.stringify({
+      level: levelNumber,
+      passedLevels: passedLevels,
+      totalStars: totalStars,
+      totalMoves: totalMoves
+    }));
+  } catch (err) {}
+}
+
+function readRunProgress() {
+  try {
+    const raw = localStorage.getItem(RUN_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    const lvl = Number(data.level) || 0;
+    if (lvl <= 1) return null;
+    return {
+      level: lvl,
+      passedLevels: Math.max(0, Number(data.passedLevels) || 0),
+      totalStars: Math.max(0, Number(data.totalStars) || 0),
+      totalMoves: Math.max(0, Number(data.totalMoves) || 0)
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
+const continueBtn = document.createElement("button");
+continueBtn.id = "continueBtn";
+continueBtn.className = "menu-box hidden";
+const startBtnEl = document.getElementById("startBtn");
+if (startBtnEl && startBtnEl.parentNode) {
+  startBtnEl.parentNode.insertBefore(continueBtn, startBtnEl.nextSibling);
+}
+
+const howBtn = document.createElement("button");
+howBtn.id = "howBtn";
+howBtn.className = "menu-box";
+howBtn.textContent = "Nasıl Oynanır?";
+
+const howPanel = document.createElement("div");
+howPanel.id = "howPanel";
+howPanel.className = "how-panel hidden";
+howPanel.innerHTML =
+  "<p><strong>Amaç:</strong> Aynı renk elementleri tek tüpte topla. Dolan tüp altın kapakla kapanır.</p>" +
+  "<p><strong>Konak kuralı:</strong> Farklı rengin üstüne tek katman koyabilirsin; ama o renk tüpte zaten açık halde varsa 1 can gider.</p>" +
+  "<p><strong>Buzlu (?) katman:</strong> Üstündeki katmanlar boşalınca açılır veya Anahtar ile hemen açabilirsin.</p>" +
+  "<p><strong>Can yenileme:</strong> Mavi Su tüpü tamamlanınca +1 can verir; her 10. bölümde canlar 5 olur.</p>" +
+  "<p><strong>Ödül şeridi:</strong> Her bölüm +1 altın, 3★ için +1★, 5'in katlarında +5 altın ve ? duraklarında sürpriz Yedek Can veya Anahtar verir.</p>";
+
+if (startScreen) {
+  startScreen.appendChild(howBtn);
+  startScreen.appendChild(howPanel);
+}
+
+howBtn.addEventListener("click", function () {
+  const willShow = howPanel.classList.contains("hidden");
+  howPanel.classList.toggle("hidden", !willShow);
+  howBtn.textContent = willShow ? "Kapat" : "Nasıl Oynanır?";
+});
+
+function updateContinueBtn() {
+  const saved = readRunProgress();
+  if (!saved) {
+    continueBtn.classList.add("hidden");
+    return;
+  }
+  continueBtn.textContent = "Devam Et · Bölüm " + saved.level + " (3 sn)";
+  continueBtn.classList.remove("hidden");
+}
+
+continueBtn.addEventListener("click", function () {
+  const saved = readRunProgress();
+  if (!saved || adBusy) return;
+  adBusy = true;
+  let left = AD_WAIT_SECONDS;
+  adCountdown.textContent = String(left);
+  show(adScreen);
+  const timer = setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(timer);
+      adBusy = false;
+      lives = MAX_LIVES;
+      passedLevels = saved.passedLevels;
+      totalStars = saved.totalStars;
+      totalMoves = saved.totalMoves;
+      keyMode = false;
+      loadLevel(saved.level);
+      show(gameScreen);
+    } else {
+      adCountdown.textContent = String(left);
+    }
+  }, 1000);
+});
+
+const runBaseLoadLevel = loadLevel;
+loadLevel = function (num) {
+  runBaseLoadLevel(num);
+  saveRunProgress();
+};
+
+const runBaseGoToMenu = goToMenu;
+goToMenu = function () {
+  runBaseGoToMenu();
+  howPanel.classList.add("hidden");
+  howBtn.textContent = "Nasıl Oynanır?";
+  updateContinueBtn();
+};
+
+updateContinueBtn();
+
+(function fixTopMusicButtons() {
+  const mBtn = document.getElementById("musicBtn");
+  const tBtn = document.getElementById("trackBtn");
+  if (mBtn) {
+    mBtn.style.whiteSpace = "nowrap";
+    mBtn.style.minWidth = "108px";
+    mBtn.style.padding = "6px 12px";
+    mBtn.style.fontSize = "12px";
+    mBtn.style.color = "#fef3c7";
+    if (!mBtn.textContent.trim()) {
+      mBtn.textContent = typeof bgmEnabled !== "undefined" && !bgmEnabled ? "Müzik: Kapalı" : "Müzik: Açık";
+    }
+  }
+  if (tBtn) {
+    tBtn.style.whiteSpace = "nowrap";
+    tBtn.style.minWidth = "108px";
+    tBtn.style.padding = "6px 12px";
+    tBtn.style.fontSize = "12px";
+    tBtn.style.color = "#fef3c7";
+    if (!tBtn.textContent.trim()) {
+      const idx = typeof bgmTrackIdx !== "undefined" ? bgmTrackIdx : 0;
+      const list = typeof bgmTracks !== "undefined" ? bgmTracks : [];
+      tBtn.textContent = list[idx] ? "Değiştir: " + list[idx].name : "Müzik Değiştir";
+    }
+  }
+  if (typeof updateMusicBtn === "function") {
+    updateMusicBtn();
+  }
+})();
+
+bgmTracks.push(
+  {
+    name: "Katibim",
+    wave: "triangle",
+    notes: [
+      [262, 0.2], [294, 0.14], [311, 0.14], [349, 0.2],
+      [392, 0.2], [392, 0.14], [415, 0.14], [392, 0.2],
+      [349, 0.14], [311, 0.14], [349, 0.2], [392, 0.14],
+      [311, 0.14], [294, 0.14], [262, 0.28], [0, 0.12],
+      [392, 0.2], [415, 0.14], [466, 0.14], [523, 0.2],
+      [466, 0.14], [415, 0.14], [392, 0.2], [349, 0.14],
+      [392, 0.14], [349, 0.14], [311, 0.14], [294, 0.14],
+      [262, 0.3], [0, 0.16]
+    ]
+  },
+  {
+    name: "Izmirin Kavaklari",
+    wave: "triangle",
+    notes: [
+      [294, 0.24], [330, 0.16], [349, 0.24], [392, 0.2],
+      [440, 0.28], [392, 0.16], [349, 0.2], [330, 0.24],
+      [349, 0.2], [330, 0.16], [294, 0.28], [262, 0.16],
+      [294, 0.34], [0, 0.16]
+    ]
+  },
+  {
+    name: "Cokertme",
+    wave: "triangle",
+    notes: [
+      [330, 0.26], [392, 0.22], [440, 0.28], [494, 0.2],
+      [440, 0.26], [392, 0.22], [349, 0.22], [330, 0.3],
+      [294, 0.22], [330, 0.22], [349, 0.24], [330, 0.2],
+      [294, 0.22], [262, 0.36], [0, 0.18]
+    ]
+  },
+  {
+    name: "Sari Gelin",
+    notes: [
+      [330, 0.34], [392, 0.28], [440, 0.42], [392, 0.26],
+      [349, 0.34], [330, 0.28], [294, 0.46], [0, 0.18],
+      [330, 0.32], [349, 0.26], [392, 0.42], [349, 0.26],
+      [330, 0.32], [294, 0.28], [262, 0.5], [0, 0.24]
+    ]
+  }
+);
+updateMusicBtn();
+
+const TONE_KEY = "element_sort_puzzle_tone_v1";
+const tonePresets = [
+  { label: "Yumuşak", bright: 0, lift: false },
+  { label: "Dengeli", bright: 12, lift: true },
+  { label: "Parlak", bright: 24, lift: true }
+];
+let toneState = { preset: 0, bright: 0 };
+try {
+  const savedTone = JSON.parse(localStorage.getItem(TONE_KEY) || "null");
+  if (savedTone) {
+    toneState.preset = Math.min(2, Math.max(0, Number(savedTone.preset) || 0));
+    toneState.bright = Math.min(35, Math.max(0, Number(savedTone.bright) || 0));
+  }
+} catch (err) {}
+
+function saveToneState() {
+  try {
+    localStorage.setItem(TONE_KEY, JSON.stringify(toneState));
+  } catch (err) {}
+}
+
+const toneBtn = document.createElement("button");
+toneBtn.id = "toneBtn";
+toneBtn.className = "pill-btn";
+toneBtn.style.cssText =
+  "position:fixed;top:76px;right:12px;z-index:20;white-space:nowrap;" +
+  "min-width:108px;padding:6px 12px;font-size:12px;color:#fef3c7;";
+document.body.appendChild(toneBtn);
+
+const tonePanel = document.createElement("div");
+tonePanel.id = "tonePanel";
+tonePanel.className = "hidden";
+tonePanel.style.cssText =
+  "position:fixed;top:110px;right:12px;z-index:21;width:196px;padding:10px;" +
+  "border-radius:12px;background:rgba(15,38,36,0.95);" +
+  "border:1px solid rgba(212,175,55,0.5);color:#fef3c7;font-size:12px;" +
+  "display:flex;flex-direction:column;gap:8px;text-align:left;";
+
+const tonePresetBtn = document.createElement("button");
+tonePresetBtn.className = "pill-btn";
+tonePresetBtn.style.cssText = "width:100%;padding:6px 8px;font-size:12px;color:#fef3c7;";
+
+const toneLabel = document.createElement("span");
+const toneSlider = document.createElement("input");
+toneSlider.type = "range";
+toneSlider.min = "0";
+toneSlider.max = "35";
+toneSlider.value = String(toneState.bright);
+toneSlider.style.cssText = "width:100%;accent-color:#d4af37;";
+
+tonePanel.appendChild(tonePresetBtn);
+tonePanel.appendChild(toneLabel);
+tonePanel.appendChild(toneSlider);
+document.body.appendChild(tonePanel);
+
+function updateToneUI() {
+  const cur = tonePresets[toneState.preset];
+  toneBtn.textContent = "Ton: " + cur.label;
+  tonePresetBtn.textContent = "Mod: " + cur.label + " (Değiştir)";
+  toneLabel.textContent = "Parlaklık: %" + Math.round((toneState.bright / 35) * 100);
+  toneSlider.value = String(toneState.bright);
+}
+
+toneBtn.addEventListener("click", function () {
+  tonePanel.classList.toggle("hidden");
+});
+
+tonePresetBtn.addEventListener("click", function () {
+  toneState.preset = (toneState.preset + 1) % tonePresets.length;
+  toneState.bright = tonePresets[toneState.preset].bright;
+  saveToneState();
+  updateToneUI();
+});
+
+toneSlider.addEventListener("input", function () {
+  toneState.bright = Number(toneSlider.value) || 0;
+  toneState.preset = toneState.bright <= 6 ? 0 : toneState.bright <= 18 ? 1 : 2;
+  saveToneState();
+  updateToneUI();
+});
+
+
+scheduleBgm = function () {
+  stopBgm();
+  if (!bgmEnabled || !soundEnabled || document.hidden) return;
+  const track = bgmTracks[bgmTrackIdx];
+  const rhythmic = track.name === "Korsan Ruhu" || track.wave === "triangle";
+  const note = track.notes[bgmStep];
+  const accent = rhythmic && bgmStep % 4 === 0;
+  bgmStep = (bgmStep + 1) % track.notes.length;
+  if (note[0] > 0) {
+    const preset = tonePresets[toneState.preset];
+    const baseFreq = preset.lift && note[0] < 460 ? note[0] * 2 : note[0];
+    const dur = rhythmic ? note[1] * 0.72 : note[1] * 0.86;
+    const wave = preset.lift || rhythmic ? "triangle" : "sine";
+    const vol = rhythmic ? (accent ? 0.078 : 0.056) : 0.048;
+    playTone(baseFreq, dur, wave, vol, 0);
+    if (toneState.bright > 0) {
+      playTone(baseFreq * 2, dur * 0.45, "sawtooth", vol * (toneState.bright / 100), 0);
+    }
+  }
+  bgmTimer = setTimeout(scheduleBgm, Math.round(note[1] * 1000) + (rhythmic ? 16 : 36));
+};
+
+updateToneUI();

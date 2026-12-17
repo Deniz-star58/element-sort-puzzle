@@ -709,3 +709,26 @@ body::after {
   from { transform: translateX(-75%); }
   to { transform: translateX(75%); }
 }
+
+body {
+  padding-top: 84px;
+}
+.how-panel {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  background: rgba(15, 38, 36, 0.92);
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  border-radius: 14px;
+}
+.how-panel p {
+  margin: 0 0 8px;
+}
+.how-panel p:last-child {
+  margin-bottom: 0;
+}
+
