@@ -1625,13 +1625,21 @@ goToMenu = function () {
 
 updateDailyBtn();
 
+function getAutoAdChance(num) {
+  if (num < 6 || (num - 6) % 5 !== 0) return 0;
+  if (num === 6) return 0.35;
+  if (num === 11) return 0.65;
+  return 1;
+}
+
 const nextBtnEl = document.getElementById("nextBtn");
 if (nextBtnEl) {
   nextBtnEl.addEventListener(
     "click",
     function (ev) {
+      const chance = cleared ? getAutoAdChance(levelNumber) : 0;
       const shouldShowAutoAd =
-        cleared && levelNumber >= 6 && (levelNumber - 6) % 5 === 0;
+        chance > 0 && (chance >= 1 || Math.random() < chance);
       if (!shouldShowAutoAd || adBusy) return;
       ev.stopImmediatePropagation();
       ev.preventDefault();
