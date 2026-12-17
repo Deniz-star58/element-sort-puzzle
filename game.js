@@ -1,4 +1,4 @@
-const MAX_LIVES = 3;
+const MAX_LIVES = 5;
 const EMPTY_TUBES = 2;
 const AD_WAIT_SECONDS = 3;
 const HEART_COST = 25;
@@ -854,3 +854,145 @@ onTubeClick = function (idx) {
 };
 
 updateSoundBtn();
+
+let surpriseStops = {};
+
+function getSurpriseStop(blockIndex) {
+  if (blockIndex < 0) return -1;
+  if (!surpriseStops[blockIndex]) {
+    const base = blockIndex * 5;
+    surpriseStops[blockIndex] = base + 1 + Math.floor(Math.random() * 4);
+  }
+  return surpriseStops[blockIndex];
+}
+
+function getStopBadge(num) {
+  if (num % 5 === 0) return "+5A";
+  const block = Math.floor((num - 1) / 5);
+  if (num === getSurpriseStop(block)) return "?";
+  return "+1A";
+}
+
+const metroBar = document.createElement("div");
+metroBar.id = "metroStops";
+metroBar.style.cssText =
+  "width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;" +
+  "margin:0 0 12px;padding:7px 8px;border-radius:12px;" +
+  "background:rgba(15,38,36,0.82);border:1px solid rgba(212,175,55,0.32);";
+
+if (boardEl && boardEl.parentNode) {
+  boardEl.parentNode.insertBefore(metroBar, boardEl);
+}
+
+function renderMetroStops() {
+  if (!metroBar) return;
+  metroBar.innerHTML = "";
+  for (let offset = 0; offset < 5; offset++) {
+    const num = levelNumber + offset;
+    const isNow = offset === 0;
+    const isMajor = num % 5 === 0;
+    const stop = document.createElement("div");
+    stop.style.cssText =
+      "flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;" +
+      "padding:5px 2px;border-radius:9px;font-size:11px;line-height:1.15;" +
+      "border:1px solid " + (isNow ? "#fde047" : isMajor ? "rgba(212,175,55,0.55)" : "rgba(226,232,240,0.16)") + ";" +
+      "background:" + (isNow ? "rgba(212,175,55,0.22)" : "rgba(8,16,24,0.45)") + ";" +
+      "color:" + (isNow || isMajor ? "#fef3c7" : "#cbd5e1") + ";";
+    const numEl = document.createElement("strong");
+    numEl.textContent = String(num);
+    const badgeEl = document.createElement("span");
+    badgeEl.textContent = getStopBadge(num);
+    badgeEl.style.fontSize = "10px";
+    badgeEl.style.color = isMajor ? "#facc15" : badgeEl.textContent === "?" ? "#7dd3fc" : "#fde68a";
+    stop.appendChild(numEl);
+    stop.appendChild(badgeEl);
+    metroBar.appendChild(stop);
+  }
+}
+
+const metroBaseStartRun = startRun;
+startRun = function () {
+  surpriseStops = {};
+  metroBaseStartRun();
+};
+
+const metroBaseRender = render;
+render = function () {
+  metroBaseRender();
+  renderMetroStops();
+};
+
+const metroBaseClick = onTubeClick;
+onTubeClick = function (idx) {
+  const wasCleared = cleared;
+  const prevStars = totalStars;
+  metroBaseClick(idx);
+  if (!wasCleared && cleared) {
+    const notes = [];
+    const gainedStars = totalStars - prevStars;
+    if (gainedStars === 3) {
+      totalStars += 1;
+      notes.push("+1★ bonus");
+    }
+    if (levelNumber % 5 === 0) {
+      coins += 5;
+      notes.push("Durak " + levelNumber + ": +5 altın");
+    } else {
+      coins += 1;
+      notes.push("+1 altın");
+      const block = Math.floor((levelNumber - 1) / 5);
+      if (levelNumber === getSurpriseStop(block)) {
+        if (Math.random() < 0.5) {
+          extraHearts += 1;
+          notes.push("Sürpriz: +1 Yedek Can");
+        } else {
+          keys += 1;
+          notes.push("Sürpriz: +1 Anahtar");
+        }
+      }
+    }
+    if (notes.length > 0) {
+      saveWallet();
+      saveBestRecord();
+      updateBestRecordUI();
+      updateWalletUI();
+      noteEl.textContent += " · " + notes.join(" · ");
+    }
+  }
+};
+
+renderMetroStops();
+
+const bgLayer = document.querySelector(".winter-bg");
+if (bgLayer && !bgLayer.querySelector(".bg-extra-tree")) {
+  [
+    { left: "14%", scale: "0.72" },
+    { left: "27%", scale: "0.56" },
+    { left: "71%", scale: "0.62" },
+    { left: "84%", scale: "0.76" }
+  ].forEach(function (cfg) {
+    const t = document.createElement("div");
+    t.className = "tree bg-extra-tree";
+    t.style.left = cfg.left;
+    t.style.transform = "scale(" + cfg.scale + ")";
+    bgLayer.appendChild(t);
+  });
+  [
+    { bottom: "42px", dur: "9.5s", delay: "-1s" },
+    { bottom: "68px", dur: "12.5s", delay: "-5.5s" },
+    { bottom: "32px", dur: "11s", delay: "-8s" }
+  ].forEach(function (cfg) {
+    const track = document.createElement("div");
+    track.className = "bg-elf-track";
+    track.style.bottom = cfg.bottom;
+    track.style.animationDuration = cfg.dur;
+    track.style.animationDelay = cfg.delay;
+    const runner = document.createElement("div");
+    runner.className = "runner-elf";
+    runner.style.left = "0";
+    runner.style.top = "0";
+    track.appendChild(runner);
+    bgLayer.appendChild(track);
+  });
+}
+
