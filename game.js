@@ -1,0 +1,856 @@
+const MAX_LIVES = 3;
+const EMPTY_TUBES = 2;
+const AD_WAIT_SECONDS = 3;
+const HEART_COST = 25;
+const KEY_COST = 40;
+const BEST_KEY = "element_sort_puzzle_best_v1";
+const WALLET_KEY = "element_sort_puzzle_wallet_v1";
+
+const ELEMENTS = {
+  blue:    { label: "Su",     color: "#2563eb", glow: "0 0 10px rgba(37,99,235,0.6)" },
+  red:     { label: "Ateş",   color: "#dc2626", glow: "0 0 10px rgba(220,38,38,0.6)" },
+  green:   { label: "Doğa",   color: "#15803d", glow: "0 0 10px rgba(21,128,61,0.6)" },
+  yellow:  { label: "Işık",   color: "#facc15", glow: "0 0 10px rgba(250,204,21,0.6)" },
+  purple:  { label: "Gölge",  color: "#7c3aed", glow: "0 0 10px rgba(124,58,237,0.6)" },
+  orange:  { label: "Lav",    color: "#f97316", glow: "0 0 10px rgba(249,115,22,0.6)" },
+  ice:     { label: "Buz",    color: "#e0f2fe", glow: "0 0 10px rgba(224,242,254,0.65)" },
+  coral:   { label: "Mercan", color: "#ec4899", glow: "0 0 10px rgba(236,72,153,0.6)" },
+  emerald: { label: "Zümrüt", color: "#a3e635", glow: "0 0 10px rgba(163,230,53,0.6)" },
+  gold:    { label: "Bronz",  color: "#92400e", glow: "0 0 10px rgba(146,64,14,0.6)" }
+};
+const COLOR_KEYS = Object.keys(ELEMENTS);
+
+let levelNumber = 1;
+let capacity = 4;
+let tubes = new Array();
+let selected = null;
+let lives = MAX_LIVES;
+let cleared = false;
+let levelMoves = 0;
+let targetMoves = 0;
+let totalMoves = 0;
+let totalStars = 0;
+let passedLevels = 0;
+let adBusy = false;
+let coins = 0;
+let keys = 0;
+let extraHearts = 0;
+let keyMode = false;
+let shopReturn = "start";
+let lastOverTitle = "Oyun Bitti";
+let lastCanWatchAd = false;
+
+const startScreen = document.getElementById("startScreen");
+const gameScreen = document.getElementById("gameScreen");
+const overScreen = document.getElementById("overScreen");
+const shopScreen = document.getElementById("shopScreen");
+const adScreen = document.getElementById("adScreen");
+const adCountdown = document.getElementById("adCountdown");
+const bestRecordEl = document.getElementById("bestRecord");
+const walletStartEl = document.getElementById("walletStart");
+const walletOverEl = document.getElementById("walletOver");
+const shopWalletEl = document.getElementById("shopWallet");
+const shopNoteEl = document.getElementById("shopNote");
+const coinsTextEl = document.getElementById("coinsText");
+const keyModeBtn = document.getElementById("keyModeBtn");
+const useHeartBtn = document.getElementById("useHeartBtn");
+const levelText = document.getElementById("levelText");
+const heartsEl = document.getElementById("hearts");
+const boardEl = document.getElementById("board");
+const noteEl = document.getElementById("note");
+const nextBtn = document.getElementById("nextBtn");
+const overText = document.getElementById("overText");
+const reviveBtn = document.getElementById("reviveBtn");
+const reviveCoinBtn = document.getElementById("reviveCoinBtn");
+
+function getReviveCoinCost(num) {
+  return 20 + Math.floor((num - 1) / 5) * 15;
+}
+
+function loadWallet() {
+  try {
+    const raw = localStorage.getItem(WALLET_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    coins = Math.max(0, Number(parsed.coins) || 0);
+    keys = Math.max(0, Number(parsed.keys) || 0);
+    extraHearts = Math.max(0, Number(parsed.extraHearts) || 0);
+  } catch (err) {
+    coins = 0;
+    keys = 0;
+    extraHearts = 0;
+  }
+}
+
+function saveWallet() {
+  try {
+    localStorage.setItem(WALLET_KEY, JSON.stringify({
+      coins: coins,
+      keys: keys,
+      extraHearts: extraHearts
+    }));
+  } catch (err) {}
+}
+
+function updateWalletUI() {
+  const stockText = coins + " Altın · " + keys + " Anahtar · " + extraHearts + " Yedek Can";
+  if (walletStartEl) walletStartEl.textContent = stockText;
+  if (walletOverEl) walletOverEl.textContent = stockText;
+  if (shopWalletEl) shopWalletEl.textContent = stockText;
+  if (coinsTextEl) coinsTextEl.textContent = coins + " Altın";
+  if (keyModeBtn) {
+    keyModeBtn.textContent = keyMode ? "Kilit Seç (" + keys + ")" : "Anahtar: " + keys;
+    keyModeBtn.classList.toggle("active", keyMode);
+  }
+  if (useHeartBtn) {
+    useHeartBtn.textContent = "Yedek Can: " + extraHearts;
+    useHeartBtn.classList.toggle("active", extraHearts > 0 && lives < MAX_LIVES);
+  }
+}
+
+function readBestRecord() {
+  try {
+    const raw = localStorage.getItem(BEST_KEY);
+    if (!raw) return { levels: 0, stars: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      levels: Number(parsed.levels) || 0,
+      stars: Number(parsed.stars) || 0
+    };
+  } catch (err) {
+    return { levels: 0, stars: 0 };
+  }
+}
+
+function saveBestRecord() {
+  const cur = readBestRecord();
+  const isBetter =
+    passedLevels > cur.levels ||
+    (passedLevels === cur.levels && totalStars > cur.stars);
+  if (!isBetter) return;
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify({
+      levels: passedLevels,
+      stars: totalStars
+    }));
+  } catch (err) {}
+}
+
+function updateBestRecordUI() {
+  if (!bestRecordEl) return;
+  const best = readBestRecord();
+  if (best.levels <= 0 && best.stars <= 0) {
+    bestRecordEl.classList.add("hidden");
+    return;
+  }
+  bestRecordEl.textContent = "En İyi: " + best.levels + " bölüm · " + best.stars + "★";
+  bestRecordEl.classList.remove("hidden");
+}
+
+function show(screen) {
+  startScreen.classList.add("hidden");
+  gameScreen.classList.add("hidden");
+  overScreen.classList.add("hidden");
+  shopScreen.classList.add("hidden");
+  adScreen.classList.add("hidden");
+  screen.classList.remove("hidden");
+  document.body.classList.toggle("in-game", screen === gameScreen);
+}
+
+function goToMenu() {
+  keyMode = false;
+  selected = null;
+  updateWalletUI();
+  updateBestRecordUI();
+  show(startScreen);
+}
+
+function openShop(fromScreen) {
+  shopReturn = fromScreen;
+  shopNoteEl.textContent = "";
+  updateWalletUI();
+  show(shopScreen);
+}
+
+function closeShop() {
+  updateWalletUI();
+  if (shopReturn === "over") {
+    showGameOver(lastOverTitle, lastCanWatchAd);
+  } else {
+    show(startScreen);
+  }
+}
+
+function buyHeart() {
+  if (coins < HEART_COST) {
+    shopNoteEl.textContent = "Yeterli altın yok";
+    return;
+  }
+  coins -= HEART_COST;
+  extraHearts += 1;
+  saveWallet();
+  updateWalletUI();
+  shopNoteEl.textContent = "+1 yedek can eklendi";
+}
+
+function buyKey() {
+  if (coins < KEY_COST) {
+    shopNoteEl.textContent = "Yeterli altın yok";
+    return;
+  }
+  coins -= KEY_COST;
+  keys += 1;
+  saveWallet();
+  updateWalletUI();
+  shopNoteEl.textContent = "+1 anahtar eklendi";
+}
+
+function useStoredHeart() {
+  if (cleared) return;
+  if (extraHearts <= 0) {
+    noteEl.textContent = "Yedek can yok · Marketten alabilirsin";
+    render();
+    return;
+  }
+  if (lives >= MAX_LIVES) {
+    noteEl.textContent = "Canların zaten dolu";
+    render();
+    return;
+  }
+  extraHearts -= 1;
+  lives = MAX_LIVES;
+  saveWallet();
+  noteEl.textContent = "Yedek can kullanıldı · Canlar doldu";
+  render();
+}
+function toggleKeyMode() {
+  if (cleared) return;
+  if (keyMode) {
+    keyMode = false;
+    noteEl.textContent = "";
+    render();
+    return;
+  }
+  if (keys <= 0) {
+    noteEl.textContent = "Anahtar yok · Marketten alabilirsin";
+    render();
+    return;
+  }
+  selected = null;
+  keyMode = true;
+  noteEl.textContent = "Açmak istediğin ? katmanına dokun";
+  render();
+}
+
+function getThreeStarLimit(num, ideal) {
+  let ratio = 1.5;
+  if (num >= 20) ratio = 4 / 3;
+  else if (num >= 10) ratio = 1.4;
+  return Math.max(ideal, Math.round(ideal * ratio));
+}
+
+function calculateStars(num, moves, ideal) {
+  const threeLimit = getThreeStarLimit(num, ideal);
+  const twoLimit = Math.round(threeLimit * 1.35);
+  if (moves <= threeLimit) return 3;
+  if (moves <= twoLimit) return 2;
+  return 1;
+}
+
+function showGameOver(title, canWatchAd) {
+  lastOverTitle = title;
+  lastCanWatchAd = canWatchAd;
+  keyMode = false;
+  saveBestRecord();
+  updateBestRecordUI();
+  updateWalletUI();
+  overText.textContent = title + " · " + passedLevels + " bölüm · " + totalStars + "★ · " + totalMoves + " hamle";
+  reviveBtn.classList.toggle("hidden", !canWatchAd);
+  if (reviveCoinBtn) {
+    const cost = getReviveCoinCost(levelNumber);
+    reviveCoinBtn.textContent = "Altınla Doğ (" + cost + " Altın)";
+    reviveCoinBtn.classList.toggle("hidden", !canWatchAd);
+  }
+  show(overScreen);
+}
+
+function reviveWithCoins() {
+  const cost = getReviveCoinCost(levelNumber);
+  if (coins < cost) {
+    if (walletOverEl) {
+      walletOverEl.textContent = "Yetersiz altın · Gereken: " + cost + " Altın";
+    }
+    return;
+  }
+  coins -= cost;
+  lives = MAX_LIVES;
+  selected = null;
+  saveWallet();
+  noteEl.textContent = cost + " altınla doğdun · Canlar doldu";
+  show(gameScreen);
+  render();
+}
+
+function watchAdForLives() {
+  if (adBusy) return;
+  adBusy = true;
+
+  let left = AD_WAIT_SECONDS;
+  adCountdown.textContent = String(left);
+  show(adScreen);
+
+  const timer = setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(timer);
+      adBusy = false;
+      lives = MAX_LIVES;
+      selected = null;
+      noteEl.textContent = "Canlar yenilendi";
+      show(gameScreen);
+      render();
+    } else {
+      adCountdown.textContent = String(left);
+    }
+  }, 1000);
+}
+
+function isFullSame(t) {
+  return t.length === capacity && t.every(function (item) {
+    return !item.fog && item.key === t.at(0).key;
+  });
+}
+
+function canTransfer(fromIdx, toIdx) {
+  if (fromIdx === toIdx) return false;
+  const from = tubes.at(fromIdx);
+  const to = tubes.at(toIdx);
+  if (from.length === 0 || to.length >= capacity || isFullSame(from)) return false;
+  const topFrom = from.at(from.length - 1);
+  if (topFrom.fog) return false;
+  if (to.length > 0 && to.at(to.length - 1).fog) return false;
+  return true;
+}
+
+function hasMove() {
+  for (let i = 0; i < tubes.length; i++) {
+    for (let j = 0; j < tubes.length; j++) {
+      if (canTransfer(i, j)) return true;
+    }
+  }
+  return false;
+}
+
+function isSolvedState(list) {
+  return list.every(function (t) {
+    return t.length === 0 || isFullSame(t);
+  });
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr.at(i);
+    arr[i] = arr.at(j);
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function countSameAdjacent(tubeKeys) {
+  let pairs = 0;
+  for (let i = 1; i < tubeKeys.length; i++) {
+    if (tubeKeys.at(i) === tubeKeys.at(i - 1)) pairs += 1;
+  }
+  return pairs;
+}
+
+function getColorCount(num) {
+  if (num === 1) return 3;
+  if (num === 2) return 4;
+  if (num <= 4) return 5;
+  if (num <= 7) return 6;
+  if (num <= 11) return 7;
+  if (num <= 16) return 8;
+  if (num <= 22) return 9;
+  return 10;
+}
+
+function getMaxFogDepth(num, cap) {
+  let raw = 1;
+  if (num >= 18) raw = 5;
+  else if (num >= 10) raw = 4;
+  else if (num >= 4) raw = 3;
+  else if (num >= 2) raw = 2;
+  return Math.min(raw, cap - 1);
+}
+
+function buildFogDepths(filledCount, num, cap) {
+  const maxDepth = getMaxFogDepth(num, cap);
+  const minDepth = Math.min(maxDepth, maxDepth >= 3 ? 2 : 1);
+  const totalTubes = filledCount + EMPTY_TUBES;
+  const foggedTubeCount = Math.min(filledCount, Math.max(1, Math.round(totalTubes * 0.62)));
+
+  const depths = Array(filledCount).fill(0);
+  const indices = new Array();
+  for (let i = 0; i < filledCount; i++) {
+    indices.push(i);
+  }
+  const chosenIndices = shuffle(indices).slice(0, foggedTubeCount);
+
+  chosenIndices.forEach(function (tubeIdx, pos) {
+    if (pos === 0) {
+      depths[tubeIdx] = maxDepth;
+    } else {
+      depths[tubeIdx] = minDepth + Math.floor(Math.random() * (maxDepth - minDepth + 1));
+    }
+  });
+
+  return depths;
+}
+
+function estimateOptimalMoves(tubeList, cap) {
+  const startCols = tubeList.map(function (t) {
+    return t.map(function (item) {
+      return item.key;
+    });
+  });
+  const totalTubes = startCols.length;
+
+  function isColDone(col) {
+    if (col.length !== cap) return false;
+    for (let i = 1; i < cap; i++) {
+      if (col.at(i) !== col.at(0)) return false;
+    }
+    return true;
+  }
+
+  function heuristic(cols) {
+    let transitions = 0;
+    let unsealed = 0;
+    for (let i = 0; i < totalTubes; i++) {
+      const col = cols.at(i);
+      if (col.length === 0) continue;
+      if (!isColDone(col)) unsealed += 1;
+      for (let k = 1; k < col.length; k++) {
+        if (col.at(k) !== col.at(k - 1)) transitions += 1;
+      }
+    }
+    return transitions + unsealed;
+  }
+
+  function encode(cols) {
+    return cols.map(function (c) {
+      return c.join(",");
+    }).sort().join("|");
+  }
+
+  const visited = new Set([encode(startCols)]);
+  const frontier = [{ cols: startCols, g: 0, hp: 2, f: heuristic(startCols) }];
+  let explored = 0;
+  const maxNodes = 4500;
+
+  while (frontier.length > 0 && explored < maxNodes) {
+    let bestIdx = 0;
+    for (let i = 1; i < frontier.length; i++) {
+      if (frontier.at(i).f < frontier.at(bestIdx).f) bestIdx = i;
+    }
+    const cur = frontier.splice(bestIdx, 1).at(0);
+    explored += 1;
+
+    if (cur.cols.every(function (c) {
+      return c.length === 0 || isColDone(c);
+    })) {
+      return cur.g;
+    }
+
+    for (let i = 0; i < totalTubes; i++) {
+      const from = cur.cols.at(i);
+      if (from.length === 0 || isColDone(from)) continue;
+      const color = from.at(from.length - 1);
+      let run = 1;
+      while (run < from.length && from.at(from.length - 1 - run) === color) {
+        run += 1;
+      }
+
+      for (let j = 0; j < totalTubes; j++) {
+        if (i === j) continue;
+        const to = cur.cols.at(j);
+        if (to.length >= cap) continue;
+        if (to.length === 0 && run === from.length) continue;
+
+        const nextCols = cur.cols.map(function (c) {
+          return c.slice();
+        });
+        const src = nextCols.at(i);
+        const dst = nextCols.at(j);
+        let nextHp = cur.hp;
+        let penalty = 0;
+
+        if (dst.length === 0 || dst.at(dst.length - 1) === color) {
+          let moved = 0;
+          while (moved < run && dst.length < cap) {
+            dst.push(src.pop());
+            moved += 1;
+          }
+        } else {
+          const repeated = dst.includes(color);
+          if (repeated) {
+            if (nextHp <= 0) continue;
+            nextHp -= 1;
+            penalty = 3;
+          } else {
+            penalty = 1.2;
+          }
+          dst.push(src.pop());
+        }
+
+        const key = encode(nextCols);
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        const nextG = cur.g + 1;
+        frontier.push({
+          cols: nextCols,
+          g: nextG,
+          hp: nextHp,
+          f: nextG + heuristic(nextCols) * 1.4 + penalty
+        });
+      }
+    }
+  }
+
+  let fallback = 0;
+  startCols.forEach(function (col) {
+    for (let k = 1; k < col.length; k++) {
+      if (col.at(k) !== col.at(k - 1)) fallback += 1;
+    }
+    if (col.length > 0) fallback += 1;
+  });
+  return fallback;
+}
+
+function generateLevel(num) {
+  capacity = num <= 2 ? 4 : num <= 4 ? 5 : 6;
+  const colorCount = getColorCount(num);
+  const picked = shuffle(COLOR_KEYS.slice()).slice(0, colorCount);
+
+  let bestColumns = null;
+  let bestScore = Infinity;
+
+  for (let attempt = 0; attempt < 250; attempt++) {
+    const pool = new Array();
+    picked.forEach(function (key) {
+      for (let k = 0; k < capacity; k++) pool.push(key);
+    });
+    shuffle(pool);
+
+    const cols = new Array();
+    let score = 0;
+    for (let t = 0; t < colorCount; t++) {
+      const col = pool.slice(t * capacity, (t + 1) * capacity);
+      const uniqueCount = new Set(col).size;
+      const adj = countSameAdjacent(col);
+      score += adj * 4 + (uniqueCount < Math.min(colorCount, 3) ? 10 : 0);
+      cols.push(col);
+    }
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestColumns = cols;
+      if (score === 0) break;
+    }
+  }
+
+  const fogDepths = buildFogDepths(colorCount, num, capacity);
+  const result = bestColumns.map(function (col, tubeIdx) {
+    return col.map(function (key, layerIdx) {
+      return {
+        key: key,
+        fog: layerIdx < fogDepths.at(tubeIdx)
+      };
+    });
+  });
+  for (let e = 0; e < EMPTY_TUBES; e++) {
+    result.push(new Array());
+  }
+  return result;
+}
+
+function startRun() {
+  lives = MAX_LIVES;
+  totalMoves = 0;
+  totalStars = 0;
+  passedLevels = 0;
+  keyMode = false;
+  loadLevel(1);
+  show(gameScreen);
+}
+
+function nextLevel() {
+  loadLevel(levelNumber + 1);
+}
+
+function loadLevel(num) {
+  levelNumber = num;
+  levelMoves = 0;
+  keyMode = false;
+  const refilled = num % 10 === 0 && lives < MAX_LIVES;
+  if (num % 10 === 0) {
+    lives = MAX_LIVES;
+  }
+  tubes = generateLevel(num);
+  targetMoves = estimateOptimalMoves(tubes, capacity);
+  selected = null;
+  cleared = false;
+  noteEl.textContent = refilled ? "Bölüm " + num + " · Canlar doldu" : "";
+  nextBtn.classList.add("hidden");
+  render();
+}
+
+function unlockFogLayer(tubeIdx, layerIdx) {
+  if (!keyMode || keys <= 0) return;
+  const item = tubes.at(tubeIdx).at(layerIdx);
+  if (!item || !item.fog) return;
+  item.fog = false;
+  keys -= 1;
+  keyMode = false;
+  saveWallet();
+  noteEl.textContent = "Kilit açıldı · " + ELEMENTS[item.key].label;
+  render();
+}
+
+function onTubeClick(idx) {
+  if (cleared || keyMode) return;
+
+  if (selected === null) {
+    if (tubes.at(idx).length > 0 && !isFullSame(tubes.at(idx))) {
+      selected = idx;
+      render();
+    }
+    return;
+  }
+
+  if (selected === idx) {
+    selected = null;
+    render();
+    return;
+  }
+
+  if (!canTransfer(selected, idx)) {
+    selected = null;
+    noteEl.textContent = "Tüp dolu";
+    render();
+    return;
+  }
+
+  const from = tubes.at(selected);
+  const to = tubes.at(idx);
+  const color = from.at(from.length - 1).key;
+  const topTo = to.length > 0 ? to.at(to.length - 1) : null;
+  let statusMsg = "";
+
+  if (!topTo || topTo.key === color) {
+    while (
+      from.length > 0 &&
+      !from.at(from.length - 1).fog &&
+      from.at(from.length - 1).key === color &&
+      to.length < capacity
+    ) {
+      to.push(from.pop());
+    }
+  } else {
+    const alreadyInTube = to.some(function (item) {
+      return !item.fog && item.key === color;
+    });
+    to.push(from.pop());
+    if (alreadyInTube) {
+      lives -= 1;
+      statusMsg = "Tekrar eden renk · 1 kalp gitti";
+    } else {
+      statusMsg = "Konak hamlesi";
+    }
+  }
+
+  levelMoves += 1;
+  totalMoves += 1;
+
+  if (from.length > 0 && from.at(from.length - 1).fog) {
+    from.at(from.length - 1).fog = false;
+  }
+
+  selected = null;
+
+  if (lives <= 0) {
+    showGameOver("Oyun Bitti", true);
+    return;
+  }
+
+  if (isFullSame(to)) {
+    if (color === "blue" && lives < MAX_LIVES) {
+      lives += 1;
+      statusMsg = "Su · +1 can";
+    } else {
+      statusMsg = ELEMENTS[color].label;
+    }
+  }
+
+  noteEl.textContent = statusMsg;
+
+  if (isSolvedState(tubes)) {
+    cleared = true;
+    passedLevels += 1;
+    const stars = calculateStars(levelNumber, levelMoves, targetMoves);
+    const reward = stars * 10;
+    coins += reward;
+    totalStars += stars;
+    saveWallet();
+    saveBestRecord();
+    updateBestRecordUI();
+    const starText = "★".repeat(stars) + "☆".repeat(3 - stars);
+    const limit3 = getThreeStarLimit(levelNumber, targetMoves);
+    noteEl.textContent = starText + " · +" + reward + " altın · " + levelMoves + " hamle (3★: " + limit3 + ")";
+    nextBtn.classList.remove("hidden");
+  } else if (!hasMove()) {
+    showGameOver("Hamle Kalmadı", false);
+    return;
+  }
+
+  render();
+}
+
+function render() {
+  const limit3 = getThreeStarLimit(levelNumber, targetMoves);
+  levelText.textContent = "Bölüm " + levelNumber + " · Hamle " + levelMoves + " / " + limit3;
+  heartsEl.textContent = "♥".repeat(lives) + "♡".repeat(MAX_LIVES - lives);
+  updateWalletUI();
+  boardEl.innerHTML = "";
+
+  tubes.forEach(function (tube, idx) {
+    const tubeEl = document.createElement("div");
+    let cls = "tube";
+    if (selected === idx) cls += " selected";
+    if (isFullSame(tube)) cls += " done";
+    tubeEl.className = cls;
+    tubeEl.addEventListener("click", function () {
+      onTubeClick(idx);
+    });
+
+    tube.forEach(function (item, layerIdx) {
+      const layer = document.createElement("div");
+      if (item.fog) {
+        layer.className = keyMode ? "liquid fog key-target" : "liquid fog";
+        layer.textContent = "?";
+        layer.addEventListener("click", function (ev) {
+          if (!keyMode) return;
+          ev.stopPropagation();
+          unlockFogLayer(idx, layerIdx);
+        });
+      } else {
+        const el = ELEMENTS[item.key];
+        layer.className = "liquid";
+        layer.style.background = el.color;
+        layer.style.boxShadow = el.glow;
+      }
+      tubeEl.appendChild(layer);
+    });
+
+    boardEl.appendChild(tubeEl);
+  });
+}
+
+loadWallet();
+updateWalletUI();
+updateBestRecordUI();
+
+const SOUND_KEY = "element_sort_puzzle_sound_v1";
+let soundEnabled = true;
+let audioCtx = null;
+
+try {
+  soundEnabled = localStorage.getItem(SOUND_KEY) !== "0";
+} catch (err) {
+  soundEnabled = true;
+}
+
+const soundBtn = document.createElement("button");
+soundBtn.id = "soundBtn";
+soundBtn.className = "pill-btn";
+soundBtn.addEventListener("click", toggleSound);
+const toolsBar = document.querySelector(".tools-row");
+if (toolsBar) {
+  toolsBar.appendChild(soundBtn);
+}
+
+function updateSoundBtn() {
+  soundBtn.textContent = soundEnabled ? "Ses: Açık" : "Ses: Kapalı";
+  soundBtn.classList.toggle("active", soundEnabled);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  try {
+    localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0");
+  } catch (err) {}
+  updateSoundBtn();
+  if (soundEnabled) {
+    playTone(520, 0.08, "sine", 0.06);
+  }
+}
+
+function playTone(freq, dur, type, vol, delay) {
+  if (!soundEnabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(vol || 0.06, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur);
+  } catch (err) {}
+}
+
+function vibratePattern(pattern) {
+  if (!soundEnabled || !navigator.vibrate) return;
+  try {
+    navigator.vibrate(pattern);
+  } catch (err) {}
+}
+
+const baseOnTubeClick = onTubeClick;
+onTubeClick = function (idx) {
+  const prevLives = lives;
+  const prevMoves = levelMoves;
+  const prevCleared = cleared;
+  baseOnTubeClick(idx);
+
+  if (levelMoves > prevMoves) {
+    if (!prevCleared && cleared) {
+      playTone(523, 0.12, "triangle", 0.08, 0);
+      playTone(659, 0.12, "triangle", 0.08, 0.1);
+      playTone(784, 0.18, "triangle", 0.09, 0.2);
+      vibratePattern([35, 40, 65]);
+    } else if (lives < prevLives) {
+      playTone(180, 0.18, "sawtooth", 0.07, 0);
+      vibratePattern([35, 45, 35]);
+    } else if (tubes.at(idx) && isFullSame(tubes.at(idx))) {
+      playTone(620, 0.14, "sine", 0.07, 0);
+      playTone(840, 0.16, "sine", 0.07, 0.08);
+      vibratePattern(30);
+    } else {
+      playTone(420, 0.07, "sine", 0.05, 0);
+      vibratePattern(14);
+    }
+  }
+};
+
+updateSoundBtn();

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Element Sort: Puzzle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="winter-bg" aria-hidden="true">
+    <div class="tree tree-left"></div>
+    <div class="tree tree-right"></div>
+
+    <div class="santa-stage menu-only-bg">
+      <div class="santa">
+        <div class="santa-hat"></div>
+        <div class="santa-head"></div>
+        <div class="santa-beard"></div>
+        <div class="santa-body"></div>
+      </div>
+      <div class="elf-ring">
+        <div class="elf-slot elf-1"><span class="elf"></span></div>
+        <div class="elf-slot elf-2"><span class="elf"></span></div>
+        <div class="elf-slot elf-3"><span class="elf"></span></div>
+      </div>
+    </div>
+
+    <div class="parade-layer game-only-bg">
+      <div class="parade-train">
+        <div class="sleigh">
+          <div class="sleigh-santa"></div>
+          <div class="sleigh-base"></div>
+        </div>
+        <span class="rein-rope"></span>
+        <div class="reindeer deer-1"></div>
+        <div class="reindeer deer-2"></div>
+        <div class="runner-elf runner-1"></div>
+        <div class="runner-elf runner-2"></div>
+      </div>
+      <div class="deer-solo">
+        <div class="reindeer deer-free-1"></div>
+        <div class="reindeer deer-free-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="startScreen" class="screen">
+    <p class="brand">FROSTPINE STUDIO</p>
+    <div class="showcase-tube" aria-hidden="true">
+      <div class="liquid fog">?</div>
+      <div class="liquid showcase-fire"></div>
+      <div class="liquid showcase-light"></div>
+      <div class="liquid showcase-water"></div>
+    </div>
+    <h1 class="game-title">
+      <span class="title-main">Element Sort:</span>
+      <span class="title-sub">Puzzle</span>
+    </h1>
+    <p id="walletStart" class="best-record"></p>
+    <p id="bestRecord" class="best-record hidden"></p>
+    <button id="startBtn" onclick="startRun()">Başla</button>
+    <button class="menu-box" onclick="openShop('start')">Market</button>
+  </section>
+
+  <section id="gameScreen" class="screen hidden">
+    <div class="top">
+      <span id="levelText">Bölüm 1</span>
+      <span id="hearts">♥♥♥</span>
+    </div>
+    <div class="tools-row">
+      <span id="coinsText" class="pill">0 Altın</span>
+      <button id="keyModeBtn" class="pill-btn" onclick="toggleKeyMode()">Anahtar: 0</button>
+      <button id="useHeartBtn" class="pill-btn" onclick="useStoredHeart()">Yedek Can: 0</button>
+    </div>
+    <div id="board"></div>
+    <div id="note"></div>
+    <button id="nextBtn" class="hidden" onclick="nextLevel()">Sonraki</button>
+    <button id="skipBtn" class="dev-skip" onclick="nextLevel()">Bölüm Atla (Test)</button>
+  </section>
+
+  <section id="overScreen" class="screen hidden">
+    <h1 id="overText">Oyun Bitti</h1>
+    <p id="walletOver" class="best-record"></p>
+    <button id="reviveBtn" class="hidden" onclick="watchAdForLives()">Canları Yenile (3 sn)</button>
+    <button id="reviveCoinBtn" class="revive-coin-btn hidden" onclick="reviveWithCoins()">Altınla Doğ (20 Altın)</button>
+    <button class="menu-box" onclick="openShop('over')">Market</button>
+    <button id="retryBtn" class="menu-box" onclick="startRun()">Tekrar Dene</button>
+    <button id="menuBtn" class="menu-box" onclick="goToMenu()">Ana Menü</button>
+  </section>
+
+  <section id="shopScreen" class="screen hidden">
+    <h1>Market</h1>
+    <p id="shopWallet" class="best-record"></p>
+    <div class="shop-list">
+      <button id="buyHeartBtn" class="shop-item" onclick="buyHeart()">+1 Yedek Can · 25 Altın</button>
+      <button id="buyKeyBtn" class="shop-item" onclick="buyKey()">+1 Anahtar · 40 Altın</button>
+    </div>
+    <p id="shopNote"></p>
+    <button class="menu-box" onclick="closeShop()">Geri</button>
+  </section>
+
+  <section id="adScreen" class="screen hidden">
+    <p class="ad-label">Reklam Alanı (Test)</p>
+    <div id="adCountdown" class="ad-count">3</div>
+  </section>
+
+  <script src="game.js"></script>
+</body>
+</html>
