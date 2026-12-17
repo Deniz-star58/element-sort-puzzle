@@ -1537,3 +1537,126 @@ scheduleBgm = function () {
 };
 
 updateToneUI();
+
+const DAILY_KEY = "element_sort_puzzle_daily_v1";
+
+function getTodayStamp() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+
+function getYesterdayStamp() {
+  const prev = new Date();
+  prev.setDate(prev.getDate() - 1);
+  const y = prev.getFullYear();
+  const m = String(prev.getMonth() + 1).padStart(2, "0");
+  const d = String(prev.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+
+function readDailyState() {
+  try {
+    const raw = localStorage.getItem(DAILY_KEY);
+    if (!raw) return { lastDate: "", streak: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      lastDate: typeof parsed.lastDate === "string" ? parsed.lastDate : "",
+      streak: Math.max(0, Number(parsed.streak) || 0)
+    };
+  } catch (err) {
+    return { lastDate: "", streak: 0 };
+  }
+}
+
+function saveDailyState(state) {
+  try {
+    localStorage.setItem(DAILY_KEY, JSON.stringify(state));
+  } catch (err) {}
+}
+
+const dailyBtn = document.createElement("button");
+dailyBtn.id = "dailyBtn";
+dailyBtn.className = "menu-box";
+if (startScreen && howBtn) {
+  startScreen.insertBefore(dailyBtn, howBtn);
+} else if (startScreen) {
+  startScreen.appendChild(dailyBtn);
+}
+
+function updateDailyBtn() {
+  const state = readDailyState();
+  const today = getTodayStamp();
+  if (state.lastDate === today) {
+    dailyBtn.textContent = "Günlük Ödül Alındı (" + state.streak + "/7)";
+    return;
+  }
+  const nextDay = state.lastDate === getYesterdayStamp() ? (state.streak % 7) + 1 : 1;
+  dailyBtn.textContent =
+    nextDay === 7
+      ? "Günlük Ödül · 7. Gün (+1 Anahtar, +1 Yedek Can)"
+      : "Günlük Ödül · " + nextDay + ". Gün (+10 Altın)";
+}
+
+dailyBtn.addEventListener("click", function () {
+  const state = readDailyState();
+  const today = getTodayStamp();
+  if (state.lastDate === today) return;
+  const nextDay = state.lastDate === getYesterdayStamp() ? (state.streak % 7) + 1 : 1;
+  saveDailyState({ lastDate: today, streak: nextDay });
+  if (nextDay === 7) {
+    keys += 1;
+    extraHearts += 1;
+  } else {
+    coins += 10;
+  }
+  saveWallet();
+  updateWalletUI();
+  updateDailyBtn();
+});
+
+const dailyBaseGoToMenu = goToMenu;
+goToMenu = function () {
+  dailyBaseGoToMenu();
+  updateDailyBtn();
+};
+
+updateDailyBtn();
+
+const nextBtnEl = document.getElementById("nextBtn");
+if (nextBtnEl) {
+  nextBtnEl.addEventListener(
+    "click",
+    function (ev) {
+      const shouldShowAutoAd =
+        cleared && levelNumber >= 6 && (levelNumber - 6) % 5 === 0;
+      if (!shouldShowAutoAd || adBusy) return;
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      adBusy = true;
+      let left = AD_WAIT_SECONDS;
+      adCountdown.textContent = String(left);
+      show(adScreen);
+      const timer = setInterval(function () {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(timer);
+          adBusy = false;
+          const gotBonus = lives < MAX_LIVES;
+          if (gotBonus) lives += 1;
+          nextLevel();
+          if (gotBonus) {
+            noteEl.textContent = "Reklam bonusu: +1 can";
+          }
+          show(gameScreen);
+          render();
+        } else {
+          adCountdown.textContent = String(left);
+        }
+      }, 1000);
+    },
+    true
+  );
+}
