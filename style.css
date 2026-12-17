@@ -664,3 +664,48 @@ body::after {
   opacity: 0.56;
   animation: cross-screen 10s linear infinite;
 }
+
+.tube.done {
+  overflow: hidden;
+  border-width: 3px;
+  border-color: #fde047;
+  box-shadow:
+    0 0 14px rgba(250, 204, 21, 0.42),
+    inset 0 0 10px rgba(254, 240, 138, 0.2);
+}
+.tube.done::before {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  z-index: 3;
+  border-radius: 0 0 8px 8px;
+  border-bottom: 2px solid #78350f;
+  background: linear-gradient(90deg, #b45309 0%, #fde047 38%, #fef9c3 52%, #d97706 78%, #78350f 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52);
+}
+.tube.done.seal-now::before {
+  animation: seal-cap-drop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tube.done.seal-now::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(254, 249, 195, 0.62) 50%,
+    transparent 62%
+  );
+  animation: seal-glint 0.65s ease-out 0.14s forwards;
+}
+@keyframes seal-cap-drop {
+  from { transform: translateY(-18px); }
+  to { transform: translateY(0); }
+}
+@keyframes seal-glint {
+  from { transform: translateX(-75%); }
+  to { transform: translateX(75%); }
+}

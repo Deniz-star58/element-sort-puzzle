@@ -996,3 +996,26 @@ if (bgLayer && !bgLayer.querySelector(".bg-extra-tree")) {
   });
 }
 
+let prevDoneMask = [];
+let freshSealedIdx = -1;
+
+const sealBaseRender = render;
+render = function () {
+  const curDoneMask = tubes.map(function (t) {
+    return isFullSame(t);
+  });
+  freshSealedIdx = -1;
+  if (prevDoneMask.length === curDoneMask.length) {
+    for (let i = 0; i < curDoneMask.length; i++) {
+      if (curDoneMask[i] && !prevDoneMask[i]) {
+        freshSealedIdx = i;
+        break;
+      }
+    }
+  }
+  prevDoneMask = curDoneMask;
+  sealBaseRender();
+  if (freshSealedIdx >= 0 && boardEl && boardEl.children[freshSealedIdx]) {
+    boardEl.children[freshSealedIdx].classList.add("seal-now");
+  }
+};
